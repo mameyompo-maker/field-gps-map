@@ -117,3 +117,154 @@ Kazさんの依頼(10/21):2つのレポート(offline_gps_report.pdf / company_f
 - 写真は Cloud Storage ではなく Firestore に入れる(圏外の送信待ちを1か所にまとめるため。1枚 1 MiB 未満)。
 - docs/ を変えたら sw.js の `CACHE` 版数を上げる。push = 即本番。
 - `firestore.rules` は field_visit_map と共有。片方だけデプロイすると、もう片方のアプリのルールが消える。
+
+---
+
+## 自動引き継ぎ  2026-12-01 16:23   (trigger: auto)
+
+- session: a979e644-df7f-4aab-9b78-71fc641e9c31
+
+<analysis>
+会話の流れを時系列で整理する。
+
+1. 最初の依頼(前回の要約に含まれる): Kazさんは、4ローカリティ(Monapo-Sede、Murruto、Ituculo-Sede、Nacololo)の地図をもとに、社内の一括管理サービスを作りたいと考えている。計画を立てる前に、考えておくことの助言を求めた。手書きメモの写真あり。既存の field_gps_map は流用してよいとのこと。
+
+2. 私が確認したこと:
+   - Four_localidades_2026 の README と一覧。地図は PDF・PNG が中心。
+   - Community_nursery\04_monapo_gps に KML(Export 2026-10-24 08_41.kml)と moz_admin の GeoJSON がある。
+   - field_gps_map の HANDOVER(v2.0.1、Monapo 郡のみ約51MB、Firestore、public リポジトリ、GitHub Pages)。
+
+3. 助言を返した。論点は次の10個で、最後に6つの質問を付けた。
+   - 判断基準を先に決める
+   - データの正本化
+   - 層の定義
+   - 雨季の通行
+   - 投稿経路と EXIF
+   - 承認
+   - 貢献集計
+   - 認証(アクティベーションコード)
+   - セキュリティ
+   - 流用範囲と段階的な進め方
+
+4. Kazさんの回答:
+   - 承認は代わりの人もできるが、まずは Kazさん1人で試す。
+   - 投稿するのはアシスタント全員と技術者。一般の人は参加しない。
+   - 乾燥機の置き場と買い取り場所は同じ場所がよい。とにかく候補地を出したい。
+   - メッセンジャーは Facebook Messenger のこと。
+   - 訂正: 「画像が消えるんじゃありません。座標が付いている写真を投稿するので、それを読み取るという話です」。座標が写し込まれた写真(GPSカメラアプリの透かし)を Gemini などで読み取る、という意味。私は EXIF が消える問題として誤解していた。
+   - field_gps_map は今使っていないので、ブラッシュアップしてこれに使ってよい。
+   - 画面は日本語・英語・ポルトガル語を選べるようにする。UI は「チャットログ」に合わせる。おそらく JatLog の音声入力の誤変換。
+
+5. その後の作業:
+   - plan を新しく作った(Messenger 調査、仕組み確認、計画書、通知)。
+   - Messenger Platform を WebSearch と web-fetch エージェントで調べた。結果: グループチャットに対応しているという記述はない。Facebook Page と人との 1対1 だけで、人から会話を始める必要がある。Page が必要。自分の Page だけなら App Review は不要。Role のない人に使わせるには Advanced Access(App Review)と Business Verification が要る。ただし Standard Access で一般ユーザーのメッセージを受けられるかは曖昧で、要検証。
+   - field_gps_map の構造を確認した。docs/lib に auth.js、admin-stats.js、i18n.js(すでに PT/EN/JA)、photos.js、store-firestore.js、imagery.js、map-simple.js など。firestore.rules は field_visit_map と共有。allowedUsers/{email}.admin(Google 認証の allowlist)。写真は Firestore に入れる(1 MiB 未満)。
+   - jatlog_offline の一覧を確認した。HANDOVER で activation を grep したが、何も出なかった。
+
+ソース URL(回答に含める): developers.facebook.com の messenger-platform overview と faq など。
+
+次の手順: 計画書を書く。置き場所は projects/ 配下の新しいフォルダ、たとえば projects/locality_map_service/PLAN.md。または field_gps_map 内でもよい。Kazさんが質問に答えたことで、計画書作成を暗に了承したとみなす。完成したらデスクトップ通知と Discord 通知を送る。
+</analysis>
+
+<summary>
+1. 依頼の内容
+   - Kazさんは、4ローカリティ(01 Monapo-Sede、07 Murruto、08 Ituculo-Sede、10 Nacololo)の地図をもとに、社内の一括管理サービスを作りたい。
+   - 先に計画を立てたい。前回は「計画前に考えておくこと」の助言を返し、6つの質問をした。
+   - 今回 Kazさんが質問に答えたので、次は**計画書を作る段階**。
+   - 手書きメモの要旨は次のとおり。
+     - 層: 登録コミュニティ、コミュニティ育苗、主要道路・橋と通れる車両(トラック/バイク/トラクター)、配付位置の候補。
+     - 投稿: 場所をタップして、学校・教会の名前と写真を入れる。
+     - 承認: 自動申請のあと、Kazさんが承認して反映する。
+     - メッセンジャー経由の申請: 「kawamurakazuhito」を付けて、座標入りの写真を上げる。
+     - 読み取り: Claude Code と Gemini で自動化する。
+     - 貢献: 毎日、貢献を共有する。
+     - 認証: アクティベーションコードがよい。
+   - 最終目的は、殻むき機・乾燥機の置き場所と種子の買い取り場所の候補を出すこと。あわせて、電化地域の把握と、集会場所(学校・教会)との交渉(施設を建てる、太陽光を置く)もある。
+
+2. 関係する技術
+   - field_gps_map
+     - PWA。GitHub Pages で公開しており、リポジトリは public。
+     - データは Firestore。写真も Firestore に入れる(1 MiB 未満)。
+     - 地図は Sentinel-2 の 10 m 画像を自前で配り、範囲は Monapo 郡のみ(約51MB)。4ローカリティはすべてこの範囲に入る。
+     - i18n はすでに PT/EN/JA に対応している。
+     - 認証は Google と allowedUsers/{email}(admin フラグ)。
+     - admin-stats.js でチームの集計ができる。
+     - push すると即本番になる。sw.js の版数上げが必須。
+     - firestore.rules は field_visit_map と共有している。片方だけデプロイすると、もう片方のルールが消える。
+   - JatLog offline: アクティベーションコード方式。UI の見本にする。HANDOVER で "activation" を grep したが、ヒットしなかった。
+   - Gemini API: tools/gemini_ask.py。座標を写し込んだ写真の文字(座標・看板名)を読み取る用途。
+   - Facebook Messenger Platform: 調査結果は下の5に書いた。
+
+3. 見たファイル(編集はしていない)
+   - `T\Four_localidades_2026\README.md` と一覧
+     - 02_maps は PDF・PNG(全体図、各ローカリティのアクセス図、白地図)。
+     - 03_lists_and_tables の xlsx: Monapo_Scoring_2026.11.17、Comunidade_summary、lista_acesso_comunidades、Lista-de-Viveiros-Aprovados。
+   - `T\Community_nursery\04_monapo_gps\`
+     - `Export 2026-10-24 08_41.kml`
+     - moz_admin0〜4、adminlines、adminpoints の GeoJSON
+     - (T は `C:\Users\kazdr\OneDrive - Tokyo University of Agriculture and Technology`)
+   - `projects/field_gps_map/`
+     - 構成: HANDOVER.md、README.md、docs/、firebase.json、firestore.rules、tests/、tools/
+     - docs/lib: admin-stats.js、auth.js、categories.js、export.js、firebase-init.js、geo.js、gps.js、i18n.js、imagery.js、map-simple.js、offline-map.js、photos.js、recorder.js、settings.js、store-firestore.js、store-local.js、user-imagery.js、zip.js
+   - `projects/jatlog_offline/`: CLAUDE.md、HANDOVER.md、HANDOVER_arquivo.md、apps_script など。
+   - 座標が入った xlsx があるかどうかは未確認。
+
+4. 誤りと訂正
+   - 私は「メッセンジャーで送ると写真の EXIF 座標が消える」問題として説明していた。
+   - Kazさんの訂正: 「画像が消えるんじゃありません。座標が付いている写真を投稿するので、それを読み取るという話です」。
+   - つまり、座標が写真に写し込まれている(GPSカメラアプリの透かし)。それを AI が画像から読み取る方式であり、計画書もこの前提で書く。
+
+5. 調べて分かったこと
+   - Messenger のグループ連携:
+     - Meta の公式ドキュメントには、Messenger Platform のボットがグループチャットに参加して投稿を受け取れるという記述がない。
+     - 仕組みは Facebook Page と人との 1対1 で、人から会話を始める必要がある。Page が必要。
+     - 自分の Page だけなら App Review は不要。Role のない人に使わせるには、Advanced Access(App Review)と Business Verification が要る。
+     - Standard Access で一般ユーザーからのメッセージを受け取れるかは曖昧で、要検証。
+   - ここから考えた現実的な案は2つ。
+     - 第1段階: Kazさんが Messenger のグループから写真を保存してフォルダに入れる(@メンションで気づく)。Claude Code と Gemini がまとめて読み取り、申請キューへ入れる。
+     - 後の段階: 会社の Page に 1対1 で送ってもらう方式で自動化する(要検証)。
+   - 出典(回答に含める):
+     - https://developers.facebook.com/documentation/business-messaging/messenger-platform/overview
+     - https://developers.facebook.com/documentation/business-messaging/messenger-platform/faq
+     - https://developers.facebook.com/docs/workplace/bots(Workplace のボットだけがグループ権限を持つ)
+
+6. ユーザーの発言
+   - 前回: 「4つのローカルデータで地図を作っていたと思います。で、それを元にアプリケーションというか、それを一括管理できるサービス、サービスというか社内サービスですが、それを作りたいです。この写真に私のメモを書いています。先に計画を立ててから進めたいので、先に考えておくことなどを教えてください。アドバイスをお願いします。また、自家製マップについても前に試みたことがあると思うので、そのシステムをそのまま使っちゃってOKです。」
+   - 今回(貼り付け1): 「私の代わりの人が承認もできますが、一旦私だけでやってみようと思います。投稿するのはアシスタント全員と技術者です。一般の人は参加しません。乾燥機の置き場とかそういうのは、乾燥機の置き場と買い取りの場所は同じがいいと思います。とにかくそういう候補地を出したいです。」
+   - 今回(貼り付け2): 「メッセンジャーはFacebook Messengerのことです。画像が消えるんじゃありません。座標が付いている写真を投稿するので、それを読み取るという話です。フィールドGPSアプリはマップに足してもいいですし、っていうかそれ今使ってないので、それをブラッシュアップしてこれに使えるようにしたらいいです。画面は日本語、英語、ポルトガル語を選べるように、UIはチャットログ(JatLog と解釈)に合わせてください。」
+   - 守るべき決まり:
+     - 返事は日本語で、呼び方は「Kazさん」。
+     - 指示されていないファイルは変更しない。
+     - ファイルは削除せず、Delete_candidate へ移す。
+     - 秘密情報・個人情報は git に入れない。
+     - 数学記号や比喩で言葉を省かない。
+     - 新しい成果物は projects/<name>/ に置く。ファイル名は英語とアンダースコア。
+     - 作成物が完成したら、デスクトップ通知と Discord 通知(tools/discord_notify.py、または Discord の reply、chat_id 1532872062127833188)の両方を送る。
+     - URL が出たら、回答の最後にまとめて示し、Discord にも送る。
+     - 料金やプラットフォームの仕様は検索で裏取りする。
+     - field_gps_map は push すると即本番になるので、計画段階では push しない。
+
+7. 残っている作業(plan の4ステップ)
+   1. Messenger の調査(完了)
+   2. field_gps_map と JatLog の仕組みの確認(進行中。ほぼ完了)
+      - 必要なら、JatLog のアクティベーションコードの実装場所を README で確認する。
+   3. 計画書を書く。下の9に詳しく書いた。
+   4. 完了通知を送る(デスクトップと Discord)。最後に wrap_up を呼ぶ。
+
+8. 直前の作業
+   - field_gps_map の docs/lib 構成と HANDOVER の認証・Firestore まわりを確認した。jatlog_offline の一覧も見た。
+   - plan のステップ2が進行中。次は計画書の執筆に入る。
+
+9. 次の一手
+   - 計画書を作る。置き場所は `projects/locality_map_service/PLAN.md` などの新しいフォルダ(英語名)。plan は advance する。
+   - 計画書に入れる内容:
+     - 目的: 乾燥機の置き場と買い取り場所を同じ場所とし、その候補地を出す。そのための選定基準を書く。
+     - 利用者: アシスタント全員と技術者。承認は当面 Kazさん1人。
+     - データの層と項目: 雨季・乾季の通行、電化。
+     - 段階: 0 既存データの正本化、1 見るだけの地図、2 アプリ投稿と承認、3 Messenger の写真(座標の透かし)を Gemini で読み取る、4 毎日の貢献共有と候補地の比較。
+     - field_gps_map のブラッシュアップ範囲: Google 認証からアクティベーションコードへ、JatLog に合わせた UI、PT/EN/JA の切り替え、層の表示、承認キュー。
+     - Messenger の制約と、その出典 URL。
+     - 未確認事項: 座標入りの xlsx の有無、Messenger Standard Access の範囲、firestore.rules の共有問題。
+     - Kazさんの宿題。
+   - 書き終えたら、デスクトップ通知と Discord 通知を送り、wrap_up を呼ぶ。
+</summary>
