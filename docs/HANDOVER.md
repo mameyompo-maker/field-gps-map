@@ -146,3 +146,136 @@ Since the last summary:
    - User quote: 「開発は続けてください。」
    - Plan line 334: 「field_gps_map の複製をローカルで準備する(1-3)、層の表示をローカルで作る(1-5)。push とリポジトリの作成は Kazさんの了承後に行う」
 </summary>
+
+---
+
+## 自動引き継ぎ  2026-12-02 16:16   (trigger: auto)
+
+- session: a979e644-df7f-4aab-9b78-71fc641e9c31
+
+<analysis>
+Continuing from previous summary. Since then:
+- Read map-simple.js lines 150–526 (draw tail, paintImagery, paintAdmin, paintBasemap, pointer handling, handleTap, return API).
+- Told user briefly what I'm doing.
+- Copied field_gps_map/docs → projects/locality_map_service/app/docs, firestore.rules and firebase.json → app/, stage 0 geojson → app/docs/layers/ (8 files). docs size 2.4M. Note: docs/HANDOVER.md was copied too (it's field_gps_map's; may need replacing/notes). Also `ui` folder exists in docs.
+- sw.js: line 23 `const CACHE = 'field-gps-map-v11';`, FILES list at line 25, line 87 deletes caches with prefix 'field-gps-map-' (must change prefix to 'locality-map-').
+- app.js: line 1437 `simpleCtl.setAdmin(regionVectors.admin);` — that's where map layers set; good hook point to also call setOverlays.
+- Plan updated with 5 items, step 4 in progress.
+</analysis>
+
+<summary>
+1. Primary Request and Intent:
+   - Latest user request (verbatim): 「開発は続けてください。また、苗の配布に関して詳細な計画書を作ってくれましたね。それと同じようなものをこっちにも作ってほしいです。その時に学んだと思いますが、どこに注意して、どういうルールでやってっていうのを抜け漏れなく書くやつです。今指示してるとこですが、Googleドキュメントで、公開、公開というか、私に出力してください。PDFも作っといてもOK。」
+     - (a) Continue developing locality_map_service: in progress.
+     - (b) Detailed plan: done.
+     - (c) Google Doc in Kazさん's Drive, kept private: done.
+     - (d) PDF: done.
+   - Constraints (verbatim, still in effect): 「氏名・電話番号・名簿を git に入れない/作業ファイルは農工大 OneDrive 側(Four_localidades_2026 の近く)に置く/AppSheet の原本は編集せずスナップショットだけ読む/既存のコミュニティの点を書き換えない/ファイルは削除せず Delete_candidate へ移す/プロジェクトはまだ push しない。」
+   - Do not modify the original field_gps_map. Work only in the copy.
+   - Do not create a GitHub repository and do not push without Kazさん's agreement.
+   - Style:
+     - Reply in Japanese and call the user Kazさん.
+     - Documents use である調.
+     - Show calculations.
+     - Do not use math symbols as shorthand in prose, and do not use metaphors.
+     - Label items 「決定」 with a date, or 「案」.
+     - Do not use 「点を埋める」, 「担当」 or 「定型文」.
+     - Keep time estimates brief.
+   - On completion:
+     - Send a desktop toast.
+     - Send Discord: `python "C:\Users\kazdr\OneDrive - 河村研究室\Claude_general\tools\discord_notify.py" "<本文>"`.
+     - Send every URL to Discord and list all URLs at the very end of the reply.
+
+2. Key Technical Concepts:
+   - New app: a field_gps_map clone.
+     - Kazさん creates the new Firebase project (step 1-1).
+     - The private GitHub repository comes later (step 1-2), only after Kazさん agrees.
+     - Bump the sw.js cache version on every change.
+     - JatLog-style UI in PT/EN/JA. Activation codes live in Firestore.
+   - `map-simple.js` draws on a canvas:
+     - `createSimpleMap(wrapper, {onTap, onFeatureTap, onIdle, onUserMove, view})`.
+     - Internal state: `center`, `mpp` (metres per pixel), `W`, `H`, `ctx`, `sat`, `features`, `basemap`, `regions`, `admin`, `userLayers`, `draft`, `me`.
+     - Each paint function projects with `ky=(Math.PI/180)*6378137/mpp; kx=ky*cos(lat0)`. Screen position is `x=W/2+(lng-lng0)*kx`, `y=H/2-(lat-lat0)*ky`. A function culls to the view box `S, N, Wl, E`.
+     - `paintAdmin` and `paintBasemap` are good patterns to copy for an overlay painter.
+     - Credits are drawn under the scale bar.
+     - `handleTap` hit-tests `features`.
+     - The returned API: setFeatures, setBasemap, setImagery, setSatellite, setAdmin, setUserImagery, setDraft, setMyLocation, fitPoints, highlight, setFeaturesClickable, centerOn, zoomBy, getView, resize.
+   - Overlay design:
+     - Add state `overlays=[{id, label, visible, features(GeoJSON), style}]`.
+     - Add a `paintOverlays()` function. Call it after admin and before features in the draw order.
+     - Add API methods `setOverlays(list)` and `setOverlayVisible(id, on)`.
+     - Show community point labels when zoomed in.
+     - Add a layer toggle panel in index.html and app.js.
+     - Load the GeoJSON from `./layers/*.geojson`.
+
+3. Files and Code Sections:
+   - Created `projects/locality_map_service/app/` with:
+     - `docs/`, copied from field_gps_map/docs. It contains HANDOVER.md (field_gps_map's own, to be replaced or annotated), app.js, config.js, icons, index.html, lib, manifest.webmanifest, styles.css, sw.js, ui, vendor.
+     - `firestore.rules` and `firebase.json`, copied.
+     - `docs/layers/`, holding the 8 stage 0 GeoJSON files:
+       - access_spots
+       - boundaries_4localidades
+       - communities_existing (133 points; keep status removido_no_papel)
+       - hand_drawn_dots
+       - hand_drawn_paths
+       - notes_distribuicao
+       - osm_poi_4localidades
+       - osm_roads_4localidades
+       - None contain names of people or phone numbers.
+     - Total docs size is 2.4 MB.
+   - `app/docs/sw.js`, still to edit:
+     - line 23 `const CACHE = 'field-gps-map-v11';` should become e.g. `'locality-map-v1'`
+     - add the layer files to FILES (line 25)
+     - line 87 filters old caches by `indexOf('field-gps-map-') === 0` and needs the prefix changed to `'locality-map-'`
+   - `app/docs/app.js`:
+     - line 1437 `simpleCtl.setAdmin(regionVectors.admin);` is the hook point for the overlay setup
+     - line 42 is `regionVectors`
+     - line 27 is `loadAdmin`
+   - `app/docs/config.js`: replace with a placeholder Firebase config until Kazさん does step 1-1. Set the default centre to around the 4 localities (Monapo, about -14.9, 40.3; check against the bounds of boundaries_4localidades).
+   - Rename the app in manifest.webmanifest, index.html and i18n.
+   - Other locality_map_service files:
+     - DETAILED_PLAN.md and .pdf
+     - EXECUTION_PLAN.md, FLOW_OVERVIEW.md, HANDOVER.md, PLAN.md
+     - Google Doc id 19K1EwFVRAjJzhvYXbebaNyiGDzNxS0FsnLFLcU_xoJo
+   - Read-only references:
+     - seedling_distribution/STATUS.md
+     - Four_localidades_2026/06_map_layers_stage0/questions_for_kaz.md (6 questions still awaiting Kazさん's answers)
+     - inventory_stage0.md
+
+4. Errors and fixes: none new.
+
+5. Problem Solving:
+   - The plan, the Google Doc and the PDF are done.
+   - The stage 1 local clone has been copied. Code changes have not started.
+
+6. All user messages:
+   - 「別に時間の見積もりとかそんなに書かなくていいです。一応書いといてもいいですけど、急いでやるのであんまり参考にはならんと思います。古い記憶は新しいものにしてOKです。」
+   - 「15:51に自動的に段階0に進んでください。」
+   - 「わかっていると思うけど、今作業するんじゃなくて、それまで待っててってことよ。」
+   - The scheduled stage 0 prompt, containing the constraints quoted in section 1.
+   - 「開発は続けてください。また、苗の配布に関して詳細な計画書を作ってくれましたね。…Googleドキュメントで、公開、公開というか、私に出力してください。PDFも作っといてもOK。」
+
+7. Pending Tasks:
+   - Step 4 (in progress):
+     - Edit the copy: sw.js cache name and prefix, config placeholder, app name.
+     - Add the overlay layers to the copy of map-simple.js and a toggle panel to app.js and index.html.
+     - Verify with a browser preview: create `.claude/launch.json` with a static server for app/docs if needed; config edits are allowed in the project.
+     - Write app/README or notes, and update locality_map_service/HANDOVER.md.
+   - Step 5:
+     - Send the desktop toast and the Discord message with the Doc URL: https://docs.google.com/document/d/19K1EwFVRAjJzhvYXbebaNyiGDzNxS0FsnLFLcU_xoJo/edit?usp=drivesdk&ouid=105648931567627997622
+     - Call wrap_up, then write the closing message in Japanese with the URL at the very end.
+   - Add Kazさん's homework to tasks\TASKS.md if it is not already there: Firebase step 1-1, and the stage 0 answers in questions_for_kaz.md. Pull, commit and push in that repository.
+
+8. Current Work:
+   - The local clone and the layer copy are finished.
+   - Next is changing the copy's code to show the stage 0 layers.
+
+9. Optional Next Step:
+   - Edit `app/docs/sw.js`: set CACHE to `locality-map-v1`, change the prefix filter, and add the layers to FILES.
+   - Add `paintOverlays` and `setOverlays` / `setOverlayVisible` to `app/docs/lib/map-simple.js`.
+   - In app.js, fetch `./layers/*.geojson` and build a layer toggle panel.
+   - Put a placeholder in config.js.
+   - Then preview and verify.
+   - User quote: 「開発は続けてください。」
+   - Plan line 334: 「field_gps_map の複製をローカルで準備する(1-3)、層の表示をローカルで作る(1-5)。push とリポジトリの作成は Kazさんの了承後に行う」
+</summary>
